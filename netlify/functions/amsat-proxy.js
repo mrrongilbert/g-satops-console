@@ -16,7 +16,6 @@ const FM_SAT_NAMES = [
   "ISS_[FM]",
   "PO-101_[FM]",
   "AO-123_[FM]",
-  "SO-125_[FM]",
 ];
 
 // Map from display name → AMSAT API name (for single-sat lookups)
@@ -29,7 +28,6 @@ const SAT_NAME_MAP = {
   "ISS_FM":  "ISS_[FM]",
   "PO-101":  "PO-101_[FM]",
   "AO-123":  "AO-123_[FM]",
-  "SO-125":  "SO-125_[FM]",
 };
 
 exports.handler = async (event) => {

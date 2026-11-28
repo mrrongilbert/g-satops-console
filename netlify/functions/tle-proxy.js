@@ -6,7 +6,7 @@
 // CORRECTED NORAD IDs (verified April 2026):
 //   SO-50  = 27607   AO-91  = 43017   IO-86  = 40931  (LAPAN-A2, NOT 39684)
 //   ISS    = 25544   PO-101 = 43678   AO-123 = 61781  (NOT 59561)
-//   SO-125 = 63492   (HADES-ICM, NOT 57167)
+//   SO-125 (63492) removed: re-entered 2025-05-21
 //   RS95S  = 67291   (QMR-KWT-2, NOT 59052)
 //   RS38S  = 57189   (replaces RS83S 59051 which was METEOR M2-4)
 
@@ -23,7 +23,6 @@ const FM_SAT_NORADS = [
   25544,  // ISS
   43678,  // PO-101    (Diwata-2)
   61781,  // AO-123
-  63492,  // SO-125    (HADES-ICM)
 ];
 
 /**
