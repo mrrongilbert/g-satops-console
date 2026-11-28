@@ -3294,8 +3294,8 @@ function startWatchdog() {
   }, WD.WATCHDOG_TICK_MS);
 
   // ── Server-side health check ────────────────────────
-  // First check 60s after load (give proxies time to warm up)
-  setTimeout(() => runHealthCheck(false), 60000);
+  // First check 15s after load (chip shows SYS CHECKING until then)
+  setTimeout(() => runHealthCheck(false), 15000);
   setInterval(() => {
     if (!WD.tabHidden) runHealthCheck(false);
   }, WD.HEALTH_CHECK_MS);
@@ -3491,7 +3491,8 @@ function wdUpdateChip() {
 
   chip.className = 'status-chip ' + (
     overall === 'ok' && !retrying ? 'green' :
-    overall === 'down'            ? 'red'   : 'amber'
+    overall === 'down'            ? 'red'   :
+    overall === 'unknown' && !retrying ? 'blue' : 'amber'
   );
 
   const label = overall === 'ok' && !retrying
@@ -3500,6 +3501,8 @@ function wdUpdateChip() {
     ? `RETRY ×${WD.tleRetryCount + WD.amsatRetryCount}`
     : overall === 'down'
     ? 'SYS DOWN'
+    : overall === 'unknown'
+    ? 'SYS CHECKING'
     : 'SYS WARN';
 
   chip.innerHTML = `<span class="status-dot"></span>${label}`;
