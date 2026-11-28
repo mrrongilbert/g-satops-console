@@ -34,16 +34,13 @@ const CHECKS = [
       if (tleCount < 5) return { ok: false, detail: `Only ${tleCount} TLEs found (expected ≥5)` };
 
       // Check freshness: find the most recent epoch from line1
-      const epochs = (text.match(/^1 \d{5}.\s+(\d{2})(\d{3}\.\d+)/gm) || []).map(l => {
-        const m = l.match(/\d \d{5}.\s+(\d{2})(\d{3}\.\d+)/);
-        if (!m) return null;
-        const yr = parseInt(m[1]) + (parseInt(m[1]) < 57 ? 2000 : 1900);
-        const doy = parseFloat(m[2]);
-        const d = new Date(yr, 0, 1);
-        d.setDate(d.getDate() + Math.floor(doy) - 1);
-        d.setHours(0, 0, 0, 0);
-        d.setTime(d.getTime() + (doy % 1) * 86400000);
-        return d;
+      // TLE line 1 epoch is fixed-column: cols 19-20 = year, cols 21-32 = day of year
+      const epochs = text.split(/\r?\n/).filter(l => /^1 \d{5}/.test(l) && l.length >= 32).map(l => {
+        const yy = parseInt(l.substr(18, 2), 10);
+        const doy = parseFloat(l.substr(20, 12));
+        if (isNaN(yy) || isNaN(doy)) return null;
+        const yr = yy + (yy < 57 ? 2000 : 1900);
+        return new Date(Date.UTC(yr, 0, 1) + (doy - 1) * 86400000);
       }).filter(Boolean);
 
       if (epochs.length > 0) {
