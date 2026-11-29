@@ -44,6 +44,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/fm-catalog"
+  to = "/.netlify/functions/fm-catalog"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/health"
   to = "/.netlify/functions/health-check"
   status = 200

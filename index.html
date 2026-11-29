@@ -1399,6 +1399,7 @@
           </div>
         </div>
         <div class="panel-body-compact">
+          <div id="catalog-note" style="font-family:var(--font-mono);font-size:10px;color:var(--color-text-muted);padding:6px 12px 0;">Loading live FM satellite list…</div>
           <div class="sat-table-wrap">
             <table class="sat-table" aria-label="Active FM satellite list">
               <thead>
@@ -1407,7 +1408,7 @@
                   <th>DOWNLINK (MHz)</th>
                   <th>UPLINK (MHz)</th>
                   <th>CTCSS</th>
-                  <th>TOT — UTC / CDT</th>
+                  <th>TOT — UTC / CENTRAL</th>
                   <th>TIME UNTIL</th>
                   <th>MAX EL</th>
                   <th>ON STATION</th>
@@ -1946,15 +1947,16 @@ const STATION = {
 // SO-125 (HADES-ICM, 63492) removed: re-entered 2025-05-21 per SatNOGS
 const FM_SATS = [
   { name: "SO-50",      norad: 27607, dn: 436.795, up: 145.850, tone: "67.0 Hz",  mode: "FM", csn: "SO-50",   amsat: "SO-50",  notes: "Most active, always try first" },
-  { name: "AO-91",      norad: 43017, dn: 145.960, up: 435.250, tone: "67.0 Hz",  mode: "FM", csn: "AO-91",   amsat: "AO-91",  notes: "Very active, easy to work" },
+  { name: "AO-91",      norad: 43017, dn: 145.960, up: 435.250, tone: "NONE",     mode: "FM", csn: "AO-91",   amsat: "AO-91",  notes: "No tone needed. Sunlight only, weak battery" },
   { name: "IO-86",      norad: 40931, dn: 435.880, up: 145.880, tone: "88.5 Hz",  mode: "FM", csn: "IO-86",   amsat: "IO-86",  notes: "LAPAN-A2 — active OSCAR" },
   { name: "ISS (FM)",   norad: 25544, dn: 437.800, up: 145.990, tone: "67.0 Hz",  mode: "FM", csn: "ISS",     amsat: "ISS",    notes: "V/U FM voice repeater, CTCSS 67.0 Hz" },
   { name: "PO-101",     norad: 43678, dn: 145.900, up: 437.500, tone: "141.3 Hz", mode: "FM", csn: "PO-101",  amsat: "PO-101", notes: "Diwata-2, check schedule" },
-  { name: "AO-123",     norad: 61781, dn: 435.400, up: 145.850, tone: "NONE",     mode: "FM", csn: "AO-123",  amsat: "AO-123", notes: "Frequencies corrected per SatNOGS" },
+  { name: "AO-123",     norad: 61781, dn: 435.400, up: 145.850, tone: "NONE",     mode: "FM", csn: "AO-123",  amsat: "AO-123", notes: "ASRTU-1 FM transceiver" },
+  { name: "RS95S",      norad: 67291, dn: 436.950, up: 145.920, tone: "67.0 Hz",  mode: "FM", csn: "RS95S",   amsat: "RS95S",  notes: "QMR-KWT 2 — intermittent, often telemetry only" },
 ];
 
 // AMSAT status satellite names for API queries (proxy strips _[FM] suffix in response keys)
-const AMSAT_QUERY_SATS = ["SO-50","AO-91","IO-86","ISS","PO-101","AO-123"];
+const AMSAT_QUERY_SATS = ["SO-50","AO-91","IO-86","ISS","PO-101","AO-123","RS95S"];
 
 // IC-9700 Settings — organized by menu path
 const IC9700_SETTINGS = [
@@ -2072,15 +2074,16 @@ function renderSatTable() {
 
   document.getElementById('kpi-fm-active').textContent = FM_SATS.length;
 
-  // CDT offset: UTC-5 (CDT) — Central Daylight Time
-  const CDT_OFFSET_MS = -5 * 60 * 60 * 1000;
+  // Central time, DST-aware (CST in winter, CDT in summer)
+  const CT_FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hour12: false });
+  const CT_ABBR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'short' });
+  function ctZone(d) { const p = CT_ABBR.formatToParts(d).find(x => x.type === 'timeZoneName'); return p ? p.value : 'CT'; }
 
   // Helper: format a Date as HH:MM
   function fmtUTC(d)  { return d ? d.toUTCString().slice(17,22) : '—'; }
   function fmtCDT(d)  {
     if (!d) return '—';
-    const cdt = new Date(d.getTime() + CDT_OFFSET_MS);
-    return cdt.toUTCString().slice(17,22);
+    return CT_FMT.format(d);
   }
   function fmtDur(ms) {
     if (!ms || ms <= 0) return '—';
@@ -2132,7 +2135,9 @@ function renderSatTable() {
         : `<span class="status-badge active">● ACTIVE</span>`;
     } else {
       reportText = `<span class="text-faint" style="font-size:10px;">—</span>`;
-      statusBadge = `<span class="status-badge active">● ACTIVE</span>`;
+      statusBadge = sat.origin === 'discovered'
+        ? `<span class="status-badge" style="color:var(--color-cyan);background:rgba(0,212,255,.10);border-color:rgba(0,212,255,.3)" title="Active per SatNOGS; no AMSAT observer reports yet">◌ UNCONFIRMED</span>`
+        : `<span class="status-badge active">● ACTIVE</span>`;
     }
 
     // ─ Pass columns ─
@@ -2152,7 +2157,7 @@ function renderSatTable() {
       const totCdt = fmtCDT(totDate);
       const totColor = isActive ? 'var(--color-green)' : 'var(--color-cyan)';
       totCell = `<div style="font-family:var(--font-mono);font-size:11px;color:${totColor};font-weight:600;">${totUtc}Z</div>
-                 <div style="font-family:var(--font-mono);font-size:10px;color:var(--color-text-muted);">${totCdt} CDT</div>`;
+                 <div style="font-family:var(--font-mono);font-size:10px;color:var(--color-text-muted);">${totCdt} ${ctZone(totDate)}</div>`;
 
       // Time until
       untilCell = `<span style="font-family:var(--font-mono);font-size:12px;color:${isActive ? 'var(--color-green)' : 'var(--color-text-primary);'}">${fmtUntil(isActive ? 0 : msUntil)}</span>`;
@@ -2170,12 +2175,12 @@ function renderSatTable() {
       }
     }
 
-    const toneDisplay = sat.tone !== 'NONE' ? `<span class="ctcss-val">${sat.tone}</span>` : `<span class="text-faint">NONE</span>`;
+    const toneDisplay = (sat.tone !== 'NONE' && sat.tone !== '—') ? `<span class="ctcss-val">${sat.tone}</span>` : `<span class="text-faint">${sat.tone === 'NONE' ? 'NONE' : '—'}</span>`;
     const rowStyle = idx === 0 && sat._pass ? 'border-left: 2px solid var(--color-cyan);' : '';
 
     return `<tr data-norad="${sat.norad}" style="${rowStyle}" onclick="selectSat('${sat.name}', ${sat.norad}, ${sat.dn}, ${sat.up}, '${sat.tone}')">
       <td>
-        <div class="sat-name">${sat.name}</div>
+        <div class="sat-name">${sat.name}${sat.origin === 'discovered' ? ' <span style="font-size:9px;color:var(--color-cyan);border:1px solid rgba(0,212,255,.4);border-radius:3px;padding:0 4px;vertical-align:middle;">NEW</span>' : ''}</div>
         <div class="sat-norad">NORAD #${sat.norad}</div>
       </td>
       <td><span class="freq-val">${sat.dn.toFixed(3)}</span></td>
@@ -2243,7 +2248,7 @@ async function loadAmsatReports() {
 
   try {
     // Batch fetch all FM birds via Netlify proxy (no CORS issues)
-    const resp = await fetch('/api/amsat', { signal: AbortSignal.timeout(15000) });
+    const resp = await fetch('/api/amsat?sats=' + encodeURIComponent(AMSAT_QUERY_SATS.join(',')), { signal: AbortSignal.timeout(20000) });
     if (!resp.ok) throw new Error(`Proxy returned ${resp.status}`);
     const data = await resp.json();
 
@@ -2380,10 +2385,52 @@ function renderCsnGrid(sats) {
 let tleData = {};
 window.tleParsed = false;
 
+// ═══════════════════════════════════════════
+// LIVE FM SATELLITE CATALOG (/api/fm-catalog)
+// Rebuilds FM_SATS from SatNOGS: core birds stay unless they re-enter;
+// newly active V/U FM voice birds are added automatically (flagged UNCONFIRMED
+// until AMSAT observers report them). The static list above is the offline fallback.
+// ═══════════════════════════════════════════
+let catalogLoadedAt = null, catalogTriedAt = 0, catalogInfo = null;
+
+async function loadFmCatalog() {
+  catalogTriedAt = Date.now();
+  try {
+    const resp = await fetch('/api/fm-catalog', { signal: AbortSignal.timeout(25000) });
+    if (!resp.ok) throw new Error('catalog proxy returned ' + resp.status);
+    const data = await resp.json();
+    if (!Array.isArray(data.sats) || data.sats.length < 3) throw new Error('catalog too small / malformed');
+    const fresh = data.sats.filter(s => s.norad && isFinite(s.dn) && isFinite(s.up));
+    if (fresh.length < 3) throw new Error('catalog entries invalid');
+    FM_SATS.length = 0;
+    fresh.forEach(s => FM_SATS.push({ ...s, tone: s.tone || '—', mode: 'FM' }));
+    AMSAT_QUERY_SATS.length = 0;
+    fresh.forEach(s => AMSAT_QUERY_SATS.push(s.amsat || s.name));
+    catalogLoadedAt = new Date();
+    catalogInfo = { count: fresh.length, discovered: fresh.filter(s => s.origin === 'discovered').length, excluded: (data.excluded || []).length };
+    const note = document.getElementById('catalog-note');
+    if (note) note.textContent = `Live list from SatNOGS · ${catalogInfo.count} FM voice birds (${catalogInfo.count - catalogInfo.discovered} core, ${catalogInfo.discovered} newly detected) · V/U FM repeaters only`;
+    renderSatTable();
+    return true;
+  } catch (e) {
+    console.warn('FM catalog unavailable, keeping built-in list:', e.message);
+    const note = document.getElementById('catalog-note');
+    if (note && !catalogLoadedAt) note.textContent = 'Using built-in satellite list (live catalog unreachable)';
+    return false;
+  }
+}
+
+async function ensureCatalog() {
+  const SIX_H = 6 * 3600 * 1000;
+  const stale = !catalogLoadedAt || (Date.now() - catalogLoadedAt.getTime() > SIX_H);
+  if (stale && Date.now() - catalogTriedAt > 10 * 60 * 1000) await loadFmCatalog();
+}
+
 let tleLastRefresh = null;
 
 async function loadTLEs() {
   const chip = document.getElementById('tle-status-chip');
+  await ensureCatalog();
   try {
     // Fetch TLEs for all FM birds via Netlify proxy — no CORS issues
     const noradList = FM_SATS.map(s => s.norad).join(',');
@@ -3217,8 +3264,7 @@ function init() {
   renderSatTable();
   renderCsnGrid();
   renderIc9700Settings();
-  loadAmsatReports();
-  loadTLEs();
+  loadFmCatalog().finally(() => { loadAmsatReports(); loadTLEs(); });
   startWatchdog();
 
   // Redraw canvas on resize

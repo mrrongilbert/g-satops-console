@@ -16,6 +16,7 @@ const FM_SAT_NAMES = [
   "ISS_[FM]",
   "PO-101_[FM]",
   "AO-123_[FM]",
+  "RS95S_[FM]",
 ];
 
 // Map from display name → AMSAT API name (for single-sat lookups)
@@ -28,6 +29,7 @@ const SAT_NAME_MAP = {
   "ISS_FM":  "ISS_[FM]",
   "PO-101":  "PO-101_[FM]",
   "AO-123":  "AO-123_[FM]",
+  "RS95S":   "RS95S_[FM]",
 };
 
 exports.handler = async (event) => {
@@ -83,7 +85,16 @@ exports.handler = async (event) => {
   const results = {};
   const errors = [];
 
-  const fetches = FM_SAT_NAMES.map(async (satName) => {
+  // Optional dynamic list from the client (fm-catalog): /api/amsat?sats=SO-50,SO-131,...
+  let names = FM_SAT_NAMES;
+  if (params.sats) {
+    names = params.sats.split(",")
+      .map(n => n.trim().replace(/[^A-Za-z0-9\-_ ]/g, ""))
+      .filter(Boolean).slice(0, 25)
+      .map(n => SAT_NAME_MAP[n] || `${n}_[FM]`);
+  }
+
+  const fetches = names.map(async (satName) => {
     try {
       const url = `${AMSAT_BASE}?name=${encodeURIComponent(satName)}&hours=${hours}`;
       const resp = await fetch(url, {

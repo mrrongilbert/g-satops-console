@@ -117,12 +117,18 @@ exports.handler = async (event) => {
           const data = await resp.json();
           if (data && data.length > 0) {
             const entry = data[0];
-            const noradId = parseInt(entry.tle1.substring(2, 7).trim(), 10);
-            tleMap[noradId] = {
+            // Six-digit NORAD IDs (>= 100000) are published in Alpha-5 form ("A0470U").
+            // Rewrite the leading letter to '0' so SGP4 libs accept the lines. TLE checksums
+            // ignore letters and count '0' as 0, so the checksum stays valid. The result is
+            // keyed by the REAL NORAD number we asked for.
+            const fix = (l) => l
+              .replace(/^1 [A-Z](\d{4})/, "1 0$1")
+              .replace(/^2 [A-Z](\d{4})/, "2 0$1");
+            tleMap[norad] = {
               name: entry.tle0.replace(/^0 /, "").trim(),
-              line1: entry.tle1,
-              line2: entry.tle2,
-              norad: noradId,
+              line1: fix(entry.tle1),
+              line2: fix(entry.tle2),
+              norad,
             };
             source = source === "amsat" ? "amsat+satnogs" : "satnogs";
           }
